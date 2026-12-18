@@ -1,7 +1,7 @@
 {
     "name": "moneyslate-server",
     "version": "1.0.0",
-    "description": "Minimalist cashflow ledger backend built with Express 5 and Mongoose 8",
+    "description": "Minimalist cashflow ledger backend built with Express 5 and Mongoose 9",
     "type": "module",
     "main": "src/server.js",
     "scripts": {
@@ -20,7 +20,7 @@
         "express-rate-limit": "^8.7.5",
         "helmet": "^8.0.0",
         "jsonwebtoken": "^9.0.2",
-        "mongoose": "^8.9.0",
+        "mongoose": "^9.13.6",
         "zod": "^4.6.7"
     }
 }
