@@ -53,10 +53,10 @@ export function AnalyticsView({ user }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-                        Flow &amp; Rhythm — High-Signal Visuals
+                        Flow &amp; Rhythm: High-Signal Visuals
                     </h2>
                     <p className="text-xs text-muted mt-0.5">
-                        Computed in a single pass via MongoDB $facet aggregation.
+                        Clear patterns in where your money flows - nothing more, nothing less.
                     </p>
                 </div>
 
