@@ -35,7 +35,7 @@
     --color-canvas: var(--bg);
     --color-surface: var(--surface);
     --color-subtle: var(--surface-subtle);
-    --color-line: var(--border);
+    --color-line: var(--line);
     --color-ink: var(--ink);
     --color-muted: var(--muted);
     --color-positive: var(--positive);
