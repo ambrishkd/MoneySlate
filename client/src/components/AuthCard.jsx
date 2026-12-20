@@ -217,6 +217,9 @@ export function AuthCard({ onEnterDemo }) {
                 <div className="flex items-center gap-2 font-semibold text-sm tracking-tight">
                     <BrandLogo />
                     <span>MoneySlate</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line bg-subtle text-muted">
+                        {__APP_BADGE__}
+                    </span>
                 </div>
                 <div className="flex items-center gap-1.5">
                     <button
@@ -246,7 +249,7 @@ export function AuthCard({ onEnterDemo }) {
                                 <BrandLogo />
                                 <span>MoneySlate</span>
                                 <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-line bg-subtle text-muted">
-                                    v1.0
+                                    {__APP_BADGE__}
                                 </span>
                             </div>
                             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-snug">
@@ -315,6 +318,9 @@ export function AuthCard({ onEnterDemo }) {
                                 Pre-loaded ledger · 100% client-side · No sign-up required
                             </span>
                         </div>
+                        <p className="text-xs text-muted pt-2 border-t border-line">
+                            Human-crafted finance. Built for calm, not clicks.
+                        </p>
                     </div>
 
                     {/* Right Column: Inline Auth Card (Desktop only >= 1024px) */}
