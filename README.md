@@ -10,8 +10,8 @@
 
 MoneySlate is an open-source, minimalist personal finance ledger designed to replace cluttered dashboards and multi-click expense forms with fast shorthand entry, calm visual analytics, and privacy-first AI audits.
 
-- **Production (`main`):** `https://moneyslate.vercel.app` *(launching in v1.0.0)*
-- **Beta / Staging (`dev`):** `https://moneyslate-beta.vercel.app`
+- **Production (`main`):** [moneyslate.vercel.app](https://moneyslate.vercel.app)
+- **Beta / Staging (`dev`):** [moneyslate-beta.vercel.app](https://moneyslate-beta.vercel.app)
 - **No account required to explore:** Try the interactive **Guest Demo** directly from the landing screen.
 
 <!-- TODO(Phase 9C): Add live Slate & Flow & Rhythm screenshot/GIF after production deployment -->
