@@ -68,6 +68,9 @@ export default function App() {
                 <div className="flex items-center gap-2.5 font-semibold text-sm tracking-tight">
                     <BrandLogo />
                     <span>MoneySlate</span>
+                    <span className="text-[11px] font-mono font-normal px-1.5 py-0.5 rounded border border-line bg-subtle text-muted">
+                        {__APP_BADGE__}
+                    </span>
                 </div>
 
                 <nav className="relative grid grid-cols-2 bg-subtle p-1 rounded-md border border-line w-full sm:w-64 order-3 sm:order-0">
@@ -144,6 +147,11 @@ export default function App() {
                     <AnalyticsView user={user} />
                 )}
             </div>
+
+            <footer className="mt-12 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                <span>Human-crafted finance. Built for calm, not clicks.</span>
+                <span className="font-mono tabular-nums">{__APP_BADGE__}</span>
+            </footer>
 
             <AuditDrawer
                 isOpen={isAuditOpen}
