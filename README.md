@@ -14,7 +14,40 @@ MoneySlate is an open-source, minimalist personal finance ledger designed to rep
 - **Beta / Staging (`dev`):** [moneyslate-beta.vercel.app](https://moneyslate-beta.vercel.app)
 - **No account required to explore:** Try the interactive **Guest Demo** directly from the landing screen.
 
-<!-- TODO(Phase 9C): Add live Slate & Flow & Rhythm screenshot/GIF after production deployment -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/slate-hero-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/slate-hero-light.png" />
+    <img src="docs/assets/slate-hero-light.png" alt="MoneySlate — Minimalist Slate Ledger and Quick-Entry Bar" width="100%" />
+  </picture>
+</p>
+
+<!-- GitHub-hosted trailer .mp4 link here once rendered -->
+
+<details>
+<summary><strong>📸 More Screenshots: Flow &amp; Rhythm Analytics &amp; Privacy-First BYOK Audit (Light &amp; Dark Mode)</strong></summary>
+<br />
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow-rhythm-dark.png" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/assets/flow-rhythm-light.png" />
+        <img src="docs/assets/flow-rhythm-light.png" alt="Flow & Rhythm High-Signal Visual Analytics" />
+      </picture>
+      <p align="center"><em>Flow &amp; Rhythm — High-Signal Visuals</em></p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/byok-audit-dark.png" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/assets/byok-audit-light.png" />
+        <img src="docs/assets/byok-audit-light.png" alt="Privacy-First BYOK Gemini Audit Drawer" />
+      </picture>
+      <p align="center"><em>BYOK Gemini Audit Drawer (Key Stays in Browser)</em></p>
+    </td>
+  </tr>
+</table>
+</details>
 
 ---
 
