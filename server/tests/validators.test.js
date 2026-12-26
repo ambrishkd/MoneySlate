@@ -48,6 +48,36 @@ describe("Auth & Setup Validators", () => {
 
         assert.equal(result.success, false);
     });
+
+    it("accepts zero-decimal currencies (JPY and KRW) in setupPreferencesSchema", () => {
+        const jpyRes = setupPreferencesSchema.safeParse({
+            currencyCode: "JPY",
+            currencySymbol: "¥",
+            timeFormat: "24h",
+            monthlyTargetMinor: 150000,
+        });
+        const krwRes = setupPreferencesSchema.safeParse({
+            currencyCode: "KRW",
+            currencySymbol: "₩",
+            timeFormat: "12h",
+            monthlyTargetMinor: 1500000,
+        });
+
+        assert.equal(jpyRes.success, true);
+        assert.equal(krwRes.success, true);
+    });
+
+    it("rejects unsupported currency codes in setupPreferencesSchema", () => {
+        const result = setupPreferencesSchema.safeParse({
+            currencyCode: "BTC",
+            currencySymbol: "₿",
+            timeFormat: "24h",
+            monthlyTargetMinor: 1000,
+        });
+
+        assert.equal(result.success, false);
+    });
+ 
 });
 
 describe("Transaction Validator (createTxSchema)", () => {
