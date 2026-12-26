@@ -2,10 +2,11 @@ import { Router } from "express";
 import {
     createTransaction,
     getTransactions,
+    updateTransaction,
     deleteTransaction,
     getAnalytics,
 } from "../controllers/tx.controller.js";
-import { createTxSchema } from "../validators/tx.schema.js";
+import { createTxSchema, updateTxSchema } from "../validators/tx.schema.js";
 import { validateBody } from "../middlewares/validate.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 
@@ -19,6 +20,7 @@ router.get("/analytics", getAnalytics);
 
 router.get("/", getTransactions);
 router.post("/", validateBody(createTxSchema), createTransaction);
+router.patch("/:id", validateBody(updateTxSchema), updateTransaction);
 router.delete("/:id", deleteTransaction);
 
 export default router;

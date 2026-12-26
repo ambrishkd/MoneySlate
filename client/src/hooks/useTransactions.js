@@ -73,6 +73,23 @@ export function useCreateTransaction() {
     });
 }
 
+export function useUpdateTransaction() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ id, updates }) =>
+            apiFetch(`/transactions/${id}`, {
+                method: "PATCH",
+                body: updates,
+            }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["transactions"] });
+            queryClient.invalidateQueries({ queryKey: ["analytics"] });
+            queryClient.invalidateQueries({ queryKey: ["me"] });
+        },
+    });
+}
+
 export function useDeleteTransaction() {
     const queryClient = useQueryClient();
 

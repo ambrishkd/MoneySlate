@@ -4,7 +4,7 @@ import {
     registerSchema,
     setupPreferencesSchema,
 } from "../src/validators/auth.schema.js";
-import { createTxSchema } from "../src/validators/tx.schema.js";
+import { createTxSchema, updateTxSchema } from "../src/validators/tx.schema.js";
 
 describe("Auth & Setup Validators", () => {
     it("accepts a valid registration with a trusted email domain", () => {
@@ -117,5 +117,32 @@ describe("Transaction Validator (createTxSchema)", () => {
         });
 
         assert.equal(result.success, false);
+    });
+});
+
+describe("Transaction Update Validator (updateTxSchema)", () => {
+    it("accepts a valid partial update", () => {
+        const result = updateTxSchema.safeParse({
+            title: "Updated Coffee",
+            amountMinor: 50000,
+        });
+
+        assert.equal(result.success, true);
+        assert.equal(result.data.title, "Updated Coffee");
+        assert.equal(result.data.amountMinor, 50000);
+        assert.equal(result.data.category, undefined);
+    });
+
+    it("rejects an empty update payload", () => {
+        const result = updateTxSchema.safeParse({});
+        assert.equal(result.success, false);
+    });
+
+    it("rejects invalid amountMinor or category on update", () => {
+        const badAmount = updateTxSchema.safeParse({ amountMinor: 0 });
+        const badTag = updateTxSchema.safeParse({ category: "bad tag!" });
+
+        assert.equal(badAmount.success, false);
+        assert.equal(badTag.success, false);
     });
 });

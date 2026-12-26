@@ -2,29 +2,13 @@ const DEMO_FLAG_KEY = "moneyslate_demo_mode";
 
 const DEFAULT_DEMO_TAGS = [
     { slug: "dining", label: "Coffee, restaurants & takeout", type: "expense" },
-    {
-        slug: "groceries",
-        label: "Supermarket & daily essentials",
-        type: "expense",
-    },
-    {
-        slug: "transport",
-        label: "Uber, metro, fuel & commute",
-        type: "expense",
-    },
-    {
-        slug: "utilities",
-        label: "Electricity, internet & phone",
-        type: "expense",
-    },
+    { slug: "groceries", label: "Supermarket & daily essentials", type: "expense" },
+    { slug: "transport", label: "Uber, metro, fuel & commute", type: "expense" },
+    { slug: "utilities", label: "Electricity, internet & phone", type: "expense" },
     { slug: "rent", label: "Monthly housing & maintenance", type: "expense" },
     { slug: "shopping", label: "Hardware, books & apparel", type: "expense" },
     { slug: "salary", label: "Primary paycheck inflow", type: "income" },
-    {
-        slug: "freelance",
-        label: "Side project & consulting inflow",
-        type: "income",
-    },
+    { slug: "freelance", label: "Side project & consulting inflow", type: "income" },
 ];
 
 function daysAgoIso(days, hh = 10, mm = 30) {
@@ -263,6 +247,40 @@ export async function handleDemoApi(endpoint, options = {}) {
             };
         }
         return { status: "ok", transaction: tx };
+    }
+
+    if (path.startsWith("/transactions/") && method === "PATCH") {
+        const id = path.replace("/transactions/", "");
+        const idx = state.transactions.findIndex((tx) => tx._id === id);
+        if (idx === -1) {
+            throw new Error("Transaction not found");
+        }
+
+        const updated = {
+            ...state.transactions[idx],
+            ...options.body,
+        };
+        state.transactions = state.transactions.map((tx, i) =>
+            i === idx ? updated : tx,
+        );
+
+        if (
+            options.body?.category &&
+            !state.user.tags.some((t) => t.slug === updated.category)
+        ) {
+            state.user = {
+                ...state.user,
+                tags: [
+                    ...state.user.tags,
+                    {
+                        slug: updated.category,
+                        label: "Custom tag",
+                        type: updated.type,
+                    },
+                ],
+            };
+        }
+        return { status: "ok", transaction: updated };
     }
 
     if (path.startsWith("/transactions/") && method === "DELETE") {

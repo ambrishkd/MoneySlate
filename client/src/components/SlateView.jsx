@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { QuickEntryBar } from './QuickEntryBar.jsx';
-import { useTransactions, useDeleteTransaction } from '../hooks/useTransactions.js';
-import { formatMinorUnits } from '../utils/currency.js';
+import { useTransactions, useUpdateTransaction, useDeleteTransaction } from '../hooks/useTransactions.js';
+import { formatMinorUnits, fromMinorUnits, toMinorUnits, getCurrencyMeta } from '../utils/currency.js';
+
+function toLocalDateTimeInput(isoString) {
+    const d = new Date(isoString);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export function SlateView({ user }) {
     const [search, setSearch] = useState('');
@@ -13,6 +19,66 @@ export function SlateView({ user }) {
 
     const { data, isLoading } = useTransactions({ search, category });
     const deleteTx = useDeleteTransaction();
+
+    const updateTx = useUpdateTransaction();
+    const [editingId, setEditingId] = useState(null);
+    const [editDraft, setEditDraft] = useState(null);
+
+    const currencyMeta = getCurrencyMeta(currencyCode);
+
+    function startEdit(tx) {
+        setEditingId(tx._id);
+        setEditDraft({
+            type: tx.type,
+            amountMajor: String(fromMinorUnits(tx.amountMinor, currencyCode)),
+            title: tx.title,
+            category: tx.category,
+            occurredAtLocal: toLocalDateTimeInput(tx.occurredAt),
+        });
+    }
+
+    function cancelEdit() {
+        setEditingId(null);
+        setEditDraft(null);
+    }
+
+    function handleSaveEdit(e) {
+        e.preventDefault();
+        if (!editingId || !editDraft) return;
+
+        const amountMinor = toMinorUnits(editDraft.amountMajor, currencyCode);
+        const cleanTitle = editDraft.title.trim();
+        const cleanCategory = editDraft.category
+            .trim()
+            .toLowerCase()
+            .replace(/^#/, '')
+            .replace(/[^a-z0-9_-]/g, '');
+
+        if (amountMinor < 1 || !cleanTitle) return;
+
+        updateTx.mutate(
+            {
+                id: editingId,
+                updates: {
+                    type: editDraft.type,
+                    amountMinor,
+                    title: cleanTitle,
+                    category: cleanCategory || 'untagged',
+                    occurredAt: new Date(editDraft.occurredAtLocal).toISOString(),
+                },
+            },
+            { onSuccess: () => cancelEdit() }
+        );
+    }
+
+    useEffect(() => {
+        if (!editingId) return;
+        function onKeyDown(e) {
+            if (e.key === 'Escape') cancelEdit();
+        }
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [editingId]);
 
     const transactions = data?.transactions || [];
 
@@ -126,40 +192,131 @@ export function SlateView({ user }) {
                                         key={tx._id}
                                         className={`px-3.5 py-3 hover:bg-subtle ${tx.isOptimistic ? 'opacity-70' : ''}`}
                                     >
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <div className="text-sm font-medium truncate">
-                                                    {tx.title}
+                                        {editingId === tx._id && editDraft ? (
+                                            <form
+                                                onSubmit={handleSaveEdit}
+                                                className="space-y-2"
+                                            >
+                                                <input
+                                                    type="text"
+                                                    required
+                                                    autoFocus
+                                                    value={editDraft.title}
+                                                    onChange={(e) =>
+                                                        setEditDraft({ ...editDraft, title: e.target.value })
+                                                    }
+                                                    placeholder="Description"
+                                                    className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas"
+                                                />
+                                                <div className="grid grid-cols-3 gap-1.5">
+                                                    <select
+                                                        value={editDraft.type}
+                                                        onChange={(e) =>
+                                                            setEditDraft({ ...editDraft, type: e.target.value })
+                                                        }
+                                                        className="px-2 py-1.5 text-xs border border-line rounded bg-canvas"
+                                                    >
+                                                        <option value="expense">- Expense</option>
+                                                        <option value="income">+ Inflow</option>
+                                                    </select>
+                                                    <input
+                                                        type="number"
+                                                        required
+                                                        min="0"
+                                                        step={currencyMeta.decimals === 0 ? '1' : 'any'}
+                                                        value={editDraft.amountMajor}
+                                                        onChange={(e) =>
+                                                            setEditDraft({ ...editDraft, amountMajor: e.target.value })
+                                                        }
+                                                        className="px-2 py-1.5 text-xs font-mono tabular-nums border border-line rounded bg-canvas"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        value={editDraft.category}
+                                                        onChange={(e) =>
+                                                            setEditDraft({ ...editDraft, category: e.target.value })
+                                                        }
+                                                        placeholder="tag"
+                                                        className="px-2 py-1.5 text-xs font-mono border border-line rounded bg-canvas"
+                                                    />
                                                 </div>
-                                                <div className="flex items-center gap-1.5 mt-1 min-w-0">
-                                                    <span className="font-mono tabular-nums text-[11px] tracking-tight text-muted shrink-0">
-                                                        {formatRowDateTime(tx.occurredAt, true)}
-                                                    </span>
-                                                    <span className="font-mono tabular-nums text-[10px] leading-tight px-1.5 py-0.5 rounded border border-line bg-subtle truncate">
-                                                        #{tx.category}
-                                                    </span>
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <input
+                                                        type="datetime-local"
+                                                        value={editDraft.occurredAtLocal}
+                                                        onChange={(e) =>
+                                                            setEditDraft({
+                                                                ...editDraft,
+                                                                occurredAtLocal: e.target.value,
+                                                            })
+                                                        }
+                                                        className="flex-1 min-w-0 px-2 py-1 text-[11px] font-mono border border-line rounded bg-canvas"
+                                                    />
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <button
+                                                            type="button"
+                                                            onClick={cancelEdit}
+                                                            className="px-2 py-1 text-xs border border-line rounded bg-surface cursor-pointer"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                        <button
+                                                            type="submit"
+                                                            disabled={updateTx.isPending}
+                                                            className="px-2.5 py-1 text-xs font-medium rounded bg-ink text-canvas cursor-pointer"
+                                                        >
+                                                            Save
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            </form>
+                                        ) : (
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-medium truncate">
+                                                        {tx.title}
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 mt-1 min-w-0">
+                                                        <span className="font-mono tabular-nums text-[11px] tracking-tight text-muted shrink-0">
+                                                            {formatRowDateTime(tx.occurredAt, true)}
+                                                        </span>
+                                                        <span className="font-mono tabular-nums text-[10px] leading-tight px-1.5 py-0.5 rounded border border-line bg-subtle truncate">
+                                                            #{tx.category}
+                                                        </span>
+                                                    </div>
+                                                </div>
 
-                                            <div className="flex items-center gap-1.5 shrink-0">
-                                                <span
-                                                    className={`font-mono tabular-nums text-sm font-medium ${tx.type === 'income' ? 'text-positive' : ''
-                                                        }`}
-                                                >
-                                                    {tx.type === 'income' ? '+' : '-'}
-                                                    {formatMinorUnits(tx.amountMinor, currencyCode)}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => deleteTx.mutate(tx._id)}
-                                                    className="text-xs text-muted hover:text-negative p-1 cursor-pointer"
-                                                    title="Delete entry"
-                                                    aria-label="Delete entry"
-                                                >
-                                                    ✕
-                                                </button>
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    <span
+                                                        className={`font-mono tabular-nums text-sm font-medium ${tx.type === 'income' ? 'text-positive' : ''
+                                                            }`}
+                                                    >
+                                                        {tx.type === 'income' ? '+' : '-'}
+                                                        {formatMinorUnits(tx.amountMinor, currencyCode)}
+                                                    </span>
+                                                    {!tx.isOptimistic && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => startEdit(tx)}
+                                                            className="text-xs text-muted hover:text-ink p-1 cursor-pointer"
+                                                            title="Edit entry"
+                                                            aria-label="Edit entry"
+                                                        >
+                                                            ✎
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => deleteTx.mutate(tx._id)}
+                                                        className="text-xs text-muted hover:text-negative p-1 cursor-pointer"
+                                                        title="Delete entry"
+                                                        aria-label="Delete entry"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
@@ -172,43 +329,136 @@ export function SlateView({ user }) {
                                         <th className="py-2.5 px-3.5">Description</th>
                                         <th className="py-2.5 px-3.5 w-32">Category</th>
                                         <th className="py-2.5 px-3.5 w-36 text-right">Amount</th>
-                                        <th className="py-2.5 px-3.5 w-12"></th>
+                                        <th className="py-2.5 px-3.5 w-20"></th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-line text-sm">
-                                    {transactions.map((tx) => (
-                                        <tr
-                                            key={tx._id}
-                                            className={`hover:bg-subtle ${tx.isOptimistic ? 'opacity-70' : ''}`}
-                                        >
-                                            <td className="py-2.5 px-3.5 font-mono tabular-nums text-xs text-muted">
-                                                {formatRowDateTime(tx.occurredAt)}
-                                            </td>
-                                            <td className="py-2.5 px-3.5 font-medium">{tx.title}</td>
-                                            <td className="py-2.5 px-3.5">
-                                                <span className="font-mono tabular-nums text-xs px-2 py-0.5 rounded border border-line bg-subtle">
-                                                    #{tx.category}
-                                                </span>
-                                            </td>
-                                            <td
-                                                className={`py-2.5 px-3.5 font-mono tabular-nums text-right font-medium ${tx.type === 'income' ? 'text-positive' : ''
-                                                    }`}
+                                    {transactions.map((tx) =>
+                                        editingId === tx._id && editDraft ? (
+                                            <tr key={tx._id} className="bg-subtle/60">
+                                                <td colSpan={5} className="p-2.5">
+                                                    <form
+                                                        onSubmit={handleSaveEdit}
+                                                        className="flex flex-wrap items-center gap-2"
+                                                    >
+                                                        <input
+                                                            type="datetime-local"
+                                                            value={editDraft.occurredAtLocal}
+                                                            onChange={(e) =>
+                                                                setEditDraft({
+                                                                    ...editDraft,
+                                                                    occurredAtLocal: e.target.value,
+                                                                })
+                                                            }
+                                                            className="px-2 py-1 text-xs font-mono border border-line rounded bg-canvas"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            required
+                                                            autoFocus
+                                                            value={editDraft.title}
+                                                            onChange={(e) =>
+                                                                setEditDraft({ ...editDraft, title: e.target.value })
+                                                            }
+                                                            className="flex-1 min-w-36 px-2.5 py-1 text-xs border border-line rounded bg-canvas"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            value={editDraft.category}
+                                                            onChange={(e) =>
+                                                                setEditDraft({ ...editDraft, category: e.target.value })
+                                                            }
+                                                            className="w-28 px-2 py-1 text-xs font-mono border border-line rounded bg-canvas"
+                                                        />
+                                                        <select
+                                                            value={editDraft.type}
+                                                            onChange={(e) =>
+                                                                setEditDraft({ ...editDraft, type: e.target.value })
+                                                            }
+                                                            className="px-2 py-1 text-xs border border-line rounded bg-canvas"
+                                                        >
+                                                            <option value="expense">- Exp</option>
+                                                            <option value="income">+ Inc</option>
+                                                        </select>
+                                                        <input
+                                                            type="number"
+                                                            required
+                                                            min="0"
+                                                            step={currencyMeta.decimals === 0 ? '1' : 'any'}
+                                                            value={editDraft.amountMajor}
+                                                            onChange={(e) =>
+                                                                setEditDraft({
+                                                                    ...editDraft,
+                                                                    amountMajor: e.target.value,
+                                                                })
+                                                            }
+                                                            className="w-24 px-2 py-1 text-xs font-mono tabular-nums text-right border border-line rounded bg-canvas"
+                                                        />
+                                                        <div className="flex items-center gap-1">
+                                                            <button
+                                                                type="submit"
+                                                                disabled={updateTx.isPending}
+                                                                className="px-2.5 py-1 text-xs font-medium rounded bg-ink text-canvas cursor-pointer"
+                                                            >
+                                                                Save
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={cancelEdit}
+                                                                className="px-2 py-1 text-xs border border-line rounded bg-surface cursor-pointer"
+                                                            >
+                                                                Esc
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            <tr
+                                                key={tx._id}
+                                                className={`hover:bg-subtle ${tx.isOptimistic ? 'opacity-70' : ''}`}
                                             >
-                                                {tx.type === 'income' ? '+' : '-'}
-                                                {formatMinorUnits(tx.amountMinor, currencyCode)}
-                                            </td>
-                                            <td className="py-2.5 px-3.5 text-right">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => deleteTx.mutate(tx._id)}
-                                                    className="text-xs text-muted hover:text-negative px-1.5 py-0.5 cursor-pointer"
-                                                    title="Delete entry"
+                                                <td className="py-2.5 px-3.5 font-mono tabular-nums text-xs text-muted">
+                                                    {formatRowDateTime(tx.occurredAt)}
+                                                </td>
+                                                <td className="py-2.5 px-3.5 font-medium">{tx.title}</td>
+                                                <td className="py-2.5 px-3.5">
+                                                    <span className="font-mono tabular-nums text-xs px-2 py-0.5 rounded border border-line bg-subtle">
+                                                        #{tx.category}
+                                                    </span>
+                                                </td>
+                                                <td
+                                                    className={`py-2.5 px-3.5 font-mono tabular-nums text-right font-medium ${tx.type === 'income' ? 'text-positive' : ''
+                                                        }`}
                                                 >
-                                                    ✕
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                    {tx.type === 'income' ? '+' : '-'}
+                                                    {formatMinorUnits(tx.amountMinor, currencyCode)}
+                                                </td>
+                                                <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                                                    {!tx.isOptimistic && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => startEdit(tx)}
+                                                            className="text-xs text-muted hover:text-ink px-1.5 py-0.5 cursor-pointer"
+                                                            title="Edit entry"
+                                                            aria-label="Edit entry"
+                                                        >
+                                                            ✎
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => deleteTx.mutate(tx._id)}
+                                                        className="text-xs text-muted hover:text-negative px-1.5 py-0.5 cursor-pointer"
+                                                        title="Delete entry"
+                                                        aria-label="Delete entry"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        )
+                                    )}
                                 </tbody>
                             </table>
                         </>
