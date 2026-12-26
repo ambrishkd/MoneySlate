@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { useUpdateSetup } from '../hooks/useAuth.js';
-import { toMinorUnits } from '../utils/currency.js';
-
-const CURRENCIES = [
-    { code: 'INR', symbol: '₹', label: '₹ — Indian Rupee (INR, stored in paise)' },
-    { code: 'USD', symbol: '$', label: '$ — US Dollar (USD, stored in cents)' },
-    { code: 'EUR', symbol: '€', label: '€ — Euro (EUR, stored in cents)' },
-    { code: 'GBP', symbol: '£', label: '£ — British Pound (GBP, stored in pence)' },
-];
+import { 
+    SUPPORTED_CURRENCIES,
+    getCurrencyMeta,
+    toMinorUnits,
+    fromMinorUnits,
+} from '../utils/currency.js';
 
 export function SetupModal({ isOpen, onClose, user }) {
     const currentPrefs = user?.preferences || {};
@@ -19,10 +17,15 @@ export function SetupModal({ isOpen, onClose, user }) {
         currentPrefs.timeFormat || '24h'
     );
     const [targetMajor, setTargetMajor] = useState(
-        currentPrefs.monthlyTargetMinor
-            ? currentPrefs.monthlyTargetMinor / 100
+        currentPrefs.monthlyTargetMinor !== undefined
+            ? fromMinorUnits(
+                currentPrefs.monthlyTargetMinor,
+                currentPrefs.currencyCode || 'INR'
+            ) 
             : 45000
     );
+
+    const selectedCurrency = getCurrencyMeta(currencyCode);
 
     const updateSetup = useUpdateSetup();
 
@@ -30,15 +33,13 @@ export function SetupModal({ isOpen, onClose, user }) {
 
     function handleSubmit(e) {
         e.preventDefault();
-        const selected =
-            CURRENCIES.find((c) => c.code === currencyCode) || CURRENCIES[0];
-
+        
         updateSetup.mutate(
             {
-                currencyCode: selected.code,
-                currencySymbol: selected.symbol,
+                currencyCode: selectedCurrency.code,
+                currencySymbol: selectedCurrency.symbol,
                 timeFormat,
-                monthlyTargetMinor: toMinorUnits(targetMajor),
+                monthlyTargetMinor: toMinorUnits(targetMajor, selectedCurrency.code),
             },
             { onSuccess: () => onClose() }
         );
@@ -80,7 +81,7 @@ export function SetupModal({ isOpen, onClose, user }) {
                             onChange={(e) => setCurrencyCode(e.target.value)}
                             className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded bg-canvas"
                         >
-                            {CURRENCIES.map((c) => (
+                            {SUPPORTED_CURRENCIES.map((c) => (
                                 <option key={c.code} value={c.code}>
                                     {c.label}
                                 </option>
@@ -111,7 +112,7 @@ export function SetupModal({ isOpen, onClose, user }) {
                             id="setup-target"
                             type="number"
                             min="0"
-                            step="any"
+                            step={selectedCurrency.decimals === 0 ? '1' : 'any'}
                             value={targetMajor}
                             onChange={(e) => setTargetMajor(e.target.value)}
                             className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded bg-canvas"

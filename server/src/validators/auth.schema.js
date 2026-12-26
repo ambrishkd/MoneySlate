@@ -53,11 +53,11 @@ export const loginSchema = z.object({
 });
 
 export const setupPreferencesSchema = z.object({
-    currencyCode: z.enum(["INR", "USD", "EUR", "GBP"]),
-    currencySymbol: z.enum(["₹", "$", "€", "£"]),
+    currencyCode: z.enum(["INR", "USD", "EUR", "GBP", "JPY", "KRW"]),
+    currencySymbol: z.enum(["₹", "$", "€", "£", "¥", "₩"]),
     timeFormat: z.enum(["24h", "12h"]),
     monthlyTargetMinor: z
         .number()
-        .int("Monthly target must be in integer minor units (paise/cents)")
+        .int("Monthly target must be in integer minor units (paise/cents/yen/won)")
         .min(0),
 });

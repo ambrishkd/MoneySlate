@@ -1,3 +1,5 @@
+import { toMinorUnits } from "./currency.js";
+
 /**
  * Parses a natural shorthand string from the MoneySlate Command Bar.
  * Example input: "-450.50 Blue Tokai Coffee #dining @yesterday 14:30"
@@ -32,7 +34,7 @@ export function parseQuickEntry(rawInput = "", defaults = {}) {
         if (amountMatch[1] === "-") type = "expense";
 
         const majorValue = parseFloat(amountMatch[2]);
-        amountMinor = Math.round(majorValue * 100); // Convert to integer paise/cents
+        amountMinor = toMinorUnits(majorValue, defaults.currencyCode || "INR");
         workingText = workingText.replace(amountMatch[0], " ");
     }
 

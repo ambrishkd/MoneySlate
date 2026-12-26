@@ -29,6 +29,7 @@ export function QuickEntryBar({ userTags = [], currencyCode = 'INR' }) {
         type: fallbackType,
         category: fallbackCategory,
         time: fallbackTime,
+        currencyCode,
     });
 
     const activeTagQuery = getActiveHashtagQuery(input);
