@@ -1,3 +1,10 @@
+<!-- Will swap href to YouTube trailer URL once uploaded -->
+<p align="center">
+  <a href="https://moneyslate.vercel.app" title="Watch the MoneySlate v1.0.0 Launch Trailer">
+    <img src="https://github.com/user-attachments/assets/41615278-5950-450f-bc65-7df7e6cc50f7" alt="MoneySlate — Personal finance at the speed of a command line" width="100%" />
+  </a>
+</p>
+
 # MoneySlate
 
 **Human-crafted finance. Built for calm, not clicks.**
@@ -21,8 +28,6 @@ MoneySlate is an open-source, minimalist personal finance ledger designed to rep
     <img src="docs/assets/slate-hero-light.png" alt="MoneySlate — Minimalist Slate Ledger and Quick-Entry Bar" width="100%" />
   </picture>
 </p>
-
-<!-- GitHub-hosted trailer .mp4 link here once rendered -->
 
 <details>
 <summary><strong>📸 More Screenshots: Flow &amp; Rhythm Analytics &amp; Privacy-First BYOK Audit (Light &amp; Dark Mode)</strong></summary>
