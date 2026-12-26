@@ -89,6 +89,47 @@ export async function deleteTransaction(req, res) {
     res.status(200).json({ status: "ok", deletedId: id });
 }
 
+ // 3B. PATCH /api/v1/transactions/:id — Edit single ledger entry safely
+export async function updateTransaction(req, res) {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        throw new AppError("Invalid transaction ID", 400);
+    }
+
+    // Checking BOTH _id and userId prevents IDOR vulnerabilities
+    const updated = await Transaction.findOneAndUpdate(
+        { _id: id, userId: req.userId },
+        { $set: req.body },
+        { returnDocument: "after", runValidators: true },
+    ).lean();
+
+    if (!updated) {
+        throw new AppError("Transaction not found", 404);
+    }
+
+    // Auto-save new custom #tag to User profile if category was changed
+    if (req.body.category) {
+        await User.updateOne(
+            { _id: req.userId, "tags.slug": { $ne: updated.category } },
+            {
+                $push: {
+                    tags: {
+                        slug: updated.category,
+                        label: "Custom tag",
+                        type: updated.type,
+                    },
+                },
+            },
+        );
+    }
+
+    res.status(200).json({
+        status: "ok",
+        transaction: updated,
+    });
+}
+
 // 4. GET /api/v1/transactions/analytics?period=1M — Single-Pass $facet Pipeline
 export async function getAnalytics(req, res) {
     const period = req.query.period || "1M";
