@@ -8,7 +8,7 @@ export function QuickEntryBar({ userTags = [], currencyCode = 'INR' }) {
     const [showCheatsheet, setShowCheatsheet] = useState(false);
     const [fallbackType, setFallbackType] = useState('expense');
     const [fallbackCategory, setFallbackCategory] = useState('dining');
-    const [fallbackTime, setFallbackTime] = useState('14:30');
+    const [fallbackTime, setFallbackTime] = useState('');
 
     const inputRef = useRef(null);
     const createTx = useCreateTransaction();
@@ -156,7 +156,7 @@ export function QuickEntryBar({ userTags = [], currencyCode = 'INR' }) {
                     </select>
                     <input
                         type="time"
-                        value={fallbackTime}
+                        value={fallbackTime || parsed.previewTimeStr}
                         onChange={(e) => setFallbackTime(e.target.value)}
                         className="px-1.5 py-0.5 rounded border border-line bg-surface text-xs font-mono tabular-nums"
                     />
