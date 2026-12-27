@@ -9,6 +9,8 @@ export function QuickEntryBar({ userTags = [], currencyCode = 'INR' }) {
     const [fallbackType, setFallbackType] = useState('expense');
     const [fallbackCategory, setFallbackCategory] = useState('dining');
     const [fallbackTime, setFallbackTime] = useState('');
+    const [activeTagIndex, setActiveTagIndex] = useState(0);
+    const [isTagMenuDismissed, setIsTagMenuDismissed] = useState(false);
 
     const inputRef = useRef(null);
     const createTx = useCreateTransaction();
@@ -33,14 +35,35 @@ export function QuickEntryBar({ userTags = [], currencyCode = 'INR' }) {
     });
 
     const activeTagQuery = getActiveHashtagQuery(input);
-    const matchingTags =
-        activeTagQuery !== null
-            ? userTags.filter((t) => t.slug.includes(activeTagQuery))
-            : [];
+    const matchingTags = activeTagQuery !== null ? userTags.filter((t) => t.slug.includes(activeTagQuery)) : [];
+
+    const showTagMenu = matchingTags.length > 0 && !isTagMenuDismissed;
+    const safeTagIndex = activeTagIndex < matchingTags.length ? activeTagIndex : 0;
 
     function handleSelectTag(slug) {
         setInput((prev) => prev.replace(/#([a-zA-Z0-9_-]*)$/, `#${slug} `));
+        setActiveTagIndex(0);
+        setIsTagMenuDismissed(false);
         inputRef.current?.focus();
+    }
+
+    function handleInputKeyDown(e) {
+        if (!showTagMenu) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActiveTagIndex((prev) => (prev + 1) % matchingTags.length);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActiveTagIndex((prev) => (prev - 1 + matchingTags.length) % matchingTags.length);
+        } else if (e.key === 'Tab' || e.key === 'Enter') {
+            e.preventDefault();
+            const chosen = matchingTags[safeTagIndex];
+            if (chosen) handleSelectTag(chosen.slug);
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            setIsTagMenuDismissed(true);
+        }
     }
 
     function handleSubmit(e) {
@@ -92,7 +115,12 @@ export function QuickEntryBar({ userTags = [], currencyCode = 'INR' }) {
                     ref={inputRef}
                     type="text"
                     value={input}
-                    onChange={(e) => setInput(e.target.value)}
+                    onChange={(e) => {
+                        setInput(e.target.value);
+                        setActiveTagIndex(0);
+                        setIsTagMenuDismissed(false);
+                    }}
+                    onKeyDown={handleInputKeyDown}
                     placeholder="Try: -450 Blue Tokai Coffee #dining @today 14:30  (or type # for tags)"
                     className="flex-1 min-w-0 px-3 sm:px-3.5 py-3 bg-transparent text-base sm:text-sm font-mono tabular-nums outline-none"
                 />
@@ -105,19 +133,40 @@ export function QuickEntryBar({ userTags = [], currencyCode = 'INR' }) {
                 </button>
             </form> 
 
-            {matchingTags.length > 0 && (
-                <div className="absolute left-0 top-18 w-full sm:w-72 bg-surface border border-line rounded-md shadow-lg z-30 p-1.5">
-                    {matchingTags.map((t) => (
-                        <button
-                            key={t.slug}
-                            type="button"
-                            onClick={() => handleSelectTag(t.slug)}
-                            className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded hover:bg-subtle text-left cursor-pointer"
-                        >
-                            <span className="font-mono tabular-nums font-semibold">#{t.slug}</span>
-                            <span className="text-muted truncate ml-2">{t.label}</span>
-                        </button>
-                    ))}
+            {showTagMenu && (
+                <div
+                    role="listbox"
+                    aria-label="Category tag suggestions"
+                    className="absolute left-0 top-18 w-full sm:w-72 bg-surface border border-line rounded-md shadow-lg z-30 p-1.5"
+                >
+                    {matchingTags.map((t, index) => {
+                        const isActive = index === safeTagIndex;
+                        return (
+                            <button
+                                key={t.slug}
+                                type="button"
+                                role="option"
+                                aria-selected={isActive}
+                                onMouseEnter={() => setActiveTagIndex(index)}
+                                onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    handleSelectTag(t.slug);
+                                }}
+                                className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded text-left cursor-pointer ${
+                                    isActive ? 'bg-subtle text-ink' : 'hover:bg-subtle'
+                                }`}
+                            >
+                                <span className="font-mono tabular-nums font-semibold">
+                                    #{t.slug}
+                                </span>
+                                <span className="text-muted truncate ml-2">{t.label}</span>
+                            </button>
+                        );
+                    })}
+                    <div className="mt-1 pt-1 px-2 border-t border-line flex items-center justify-between text-[10px] font-mono text-muted">
+                        <span>↑↓ navigate</span>
+                        <span>Tab / ↵ select · Esc close</span>
+                    </div>
                 </div>
             )}
 

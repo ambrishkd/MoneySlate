@@ -8,11 +8,13 @@ import { AuditDrawer } from './components/AuditDrawer.jsx';
 import { SetupModal } from './components/SetupModal.jsx';
 import { AuthCard } from './components/AuthCard.jsx';
 import { BrandLogo } from './components/BrandLogo.jsx';
+import { ShortcutOverlay } from './components/ShortcutOverlay.jsx';
 
 export default function App() {
     const [activeView, setActiveView] = useState('slate');
     const [isAuditOpen, setIsAuditOpen] = useState(false);
     const [isSetupOpen, setIsSetupOpen] = useState(false);
+    const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
     const [theme, setTheme] = useState('light');
 
     const { data, isLoading } = useMe();
@@ -28,6 +30,28 @@ export default function App() {
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
     }, [theme]);
+
+    useEffect(() => {
+        if (!user) return;
+        function handleKeyDown(e) {
+            const el = document.activeElement;
+            const tag = el?.tagName;
+            if (
+                tag === 'INPUT' ||
+                tag === 'TEXTAREA' ||
+                tag === 'SELECT' ||
+                el?.isContentEditable
+            ) {
+                return;
+            }
+            if (e.key === '?') {
+                e.preventDefault();
+                setIsShortcutsOpen((prev) => !prev);
+            }
+        }
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [user]);
 
     // 1. Show a clean loading state while checking if the HTTP-Only cookie exists
     if (isLoading) {
@@ -150,13 +174,30 @@ export default function App() {
 
             <footer className="mt-12 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                 <span>Human-crafted finance. Built for calm, not clicks.</span>
-                <span className="font-mono tabular-nums">{__APP_BADGE__}</span>
+                <div className="flex items-center gap-3">
+                    <button
+                        type="button"
+                        onClick={() => setIsShortcutsOpen(true)}
+                        className="hover:text-ink cursor-pointer"
+                    >
+                        Shortcuts{' '}
+                        <kbd className="font-mono px-1 py-0.5 border border-line rounded bg-subtle text-[10px]">
+                            ?
+                        </kbd>
+                    </button>
+                    <span className="font-mono tabular-nums">{__APP_BADGE__}</span>
+                </div>
             </footer>
 
             <AuditDrawer
                 isOpen={isAuditOpen}
                 onClose={() => setIsAuditOpen(false)}
                 user={user}
+            />
+
+            <ShortcutOverlay
+                isOpen={isShortcutsOpen}
+                onClose={() => setIsShortcutsOpen(false)}
             />
 
             <SetupModal
