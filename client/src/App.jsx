@@ -9,6 +9,7 @@ import { SetupModal } from './components/SetupModal.jsx';
 import { AuthCard } from './components/AuthCard.jsx';
 import { BrandLogo } from './components/BrandLogo.jsx';
 import { ShortcutOverlay } from './components/ShortcutOverlay.jsx';
+import { useWakeMessage } from './hooks/useWakeMessage.js';
 
 export default function App() {
     const [activeView, setActiveView] = useState('slate');
@@ -18,6 +19,7 @@ export default function App() {
     const [theme, setTheme] = useState('light');
 
     const { data, isLoading } = useMe();
+    const wakeMessage = useWakeMessage(isLoading);
     const logout = useLogout();
     const queryClient = useQueryClient();
 
@@ -56,8 +58,9 @@ export default function App() {
     // 1. Show a clean loading state while checking if the HTTP-Only cookie exists
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center text-xs font-mono text-muted">
-                Loading MoneySlate...
+            <div className="min-h-screen flex flex-col items-center justify-center gap-2 text-xs font-mono text-muted">
+                <BrandLogo/>
+                <span aria-live="polite">{wakeMessage}</span>
             </div>
         );
     }
