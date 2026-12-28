@@ -3,6 +3,7 @@ import { useLogin, useRegister } from '../hooks/useAuth.js';
 import { BrandLogo } from './BrandLogo.jsx';
 import { parseQuickEntry } from '../utils/parseQuickEntry.js';
 import { formatMinorUnits } from '../utils/currency.js';
+import { useWakeMessage } from '../hooks/useWakeMessage.js';
 
 const SAMPLE_PROMPTS = [
     '-450 Blue Tokai Coffee #dining @today 14:30',
@@ -18,12 +19,12 @@ export function AuthCard({ onEnterDemo }) {
     const [showPassword, setShowPassword] = useState(false);
     const [previewInput, setPreviewInput] = useState(SAMPLE_PROMPTS[0]);
     const [mobileAuthOpen, setMobileAuthOpen] = useState(false);
-    const [slowWake, setSlowWake] = useState(false);
 
     const loginMutation = useLogin();
     const registerMutation = useRegister();
 
     const activeMutation = mode === 'register' ? registerMutation : loginMutation;
+    const wakeMessage = useWakeMessage(activeMutation.isPending);
     const parsedPreview = parseQuickEntry(previewInput);
 
     useEffect(() => {
@@ -39,16 +40,6 @@ export function AuthCard({ onEnterDemo }) {
     useEffect(() => {
         fetch('/api/health').catch(() => {});
     }, []);
-
-    // Show a reassuring status if auth takes > 3s (cold-start boot)
-    useEffect(() => {
-        if (!activeMutation.isPending) {
-            setSlowWake(false);
-            return;
-        }
-        const timer = setTimeout(() => setSlowWake(true), 3000);
-        return () => clearTimeout(timer);
-    }, [activeMutation.isPending]);
 
     function openMobileAuth(targetMode) {
         setMode(targetMode);
@@ -199,12 +190,11 @@ export function AuthCard({ onEnterDemo }) {
                     className="w-full py-2.5 rounded bg-ink text-canvas text-xs font-medium hover:opacity-90 active:scale-[0.98] disabled:opacity-40 transition-all duration-150 ease-apple cursor-pointer"
                 >
                     {activeMutation.isPending
-                        ? slowWake
-                            ? 'Waking up server...'
-                            : 'Please wait...'
+                        ? wakeMessage
                         : mode === 'register'
                             ? 'Create Account'
-                            : 'Enter Slate'}
+                            : 'Enter Slate'
+                    }
                 </button>
             </form>
         </div>
