@@ -19,7 +19,6 @@ export function AuthCard({ onEnterDemo }) {
     const [showPassword, setShowPassword] = useState(false);
     const [previewInput, setPreviewInput] = useState(SAMPLE_PROMPTS[0]);
     const [mobileAuthOpen, setMobileAuthOpen] = useState(false);
-    // const [slowWake, setSlowWake] = useState(false);
 
     const loginMutation = useLogin();
     const registerMutation = useRegister();
@@ -41,16 +40,6 @@ export function AuthCard({ onEnterDemo }) {
     useEffect(() => {
         fetch('/api/health').catch(() => {});
     }, []);
-
-    // Show a reassuring status if auth takes > 3s (cold-start boot)
-    // useEffect(() => {
-    //     if (!activeMutation.isPending) {
-    //         setSlowWake(false);
-    //         return;
-    //     }
-    //     const timer = setTimeout(() => setSlowWake(true), 3000);
-    //     return () => clearTimeout(timer);
-    // }, [activeMutation.isPending]);
 
     function openMobileAuth(targetMode) {
         setMode(targetMode);
