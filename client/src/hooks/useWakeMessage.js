@@ -7,14 +7,14 @@ const WAKE_MESSAGES = [
     "Almost there…",
 ];
 
-export function useWakeMessage(isActive, intervalMs = 1000) {
+export function useWakeMessage(isActive, intervalMs = 5000) {
     const [index, setIndex] = useState(0);
 
     useEffect(() => {
         if (!isActive) return;
 
         const id = setInterval(() => {
-            setIndex((prev) => (prev + 1) % WAKE_MESSAGES.length);
+            setIndex((prev) => Math.min(prev + 1,  WAKE_MESSAGES.length - 1));
         }, intervalMs);
 
         return () => {

@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
-import { useAnalytics } from '../hooks/useTransactions.js';
+import { useAnalytics, useTransactions } from '../hooks/useTransactions.js';
 import { generateSlateAudit } from '../utils/geminiAudit.js';
 
 const STORAGE_KEY = 'moneyslate_gemini_key';
 
 const HORIZONS = [
-    { code: '7D', label: 'Weekly' },
-    { code: '1M', label: 'Monthly' },
-    { code: '3M', label: 'Quarterly' },
-    { code: '1Y', label: 'Yearly' },
+    { code: '7D', label: 'Weekly', days: 7 },
+    { code: '1M', label: 'Monthly', days: 30 },
+    { code: '3M', label: 'Quarterly', days: 90 },
+    { code: '1Y', label: 'Yearly', days: 365 },
 ];
 
 export function AuditDrawer({ isOpen, onClose, user }) {
@@ -16,11 +16,13 @@ export function AuditDrawer({ isOpen, onClose, user }) {
         () => localStorage.getItem(STORAGE_KEY) || ''
     );
     const [period, setPeriod] = useState('1M');
+    const [includeDescriptions, setIncludeDescriptions] = useState(false);
     const [auditResult, setAuditResult] = useState(null);
     const [error, setError] = useState('');
     const [isGenerating, setIsGenerating] = useState(false);
 
     const { data } = useAnalytics(period);
+    const { data: txData } = useTransactions();
 
     useEffect(() => {
         if (!isOpen) return;
@@ -53,6 +55,17 @@ export function AuditDrawer({ isOpen, onClose, user }) {
         setIsGenerating(true);
 
         try {
+            const horizonDays = HORIZONS.find((h) => h.code === period)?.days || 30;
+            const cutoff = new Date();
+            cutoff.setUTCDate(cutoff.getUTCDate() - horizonDays);
+            cutoff.setUTCHours(0, 0, 0, 0);
+
+            const scopedEntries = includeDescriptions
+                ? (txData?.transactions || []).filter(
+                    (tx) => new Date(tx.occurredAt) >= cutoff
+                )
+                : [];
+            
             const result = await generateSlateAudit({
                 apiKey,
                 periodLabel: activeHorizon,
@@ -64,6 +77,8 @@ export function AuditDrawer({ isOpen, onClose, user }) {
                 },
                 byCategory: data?.byCategory || [],
                 monthlyTargetMinor,
+                includeDescriptions,
+                entries: scopedEntries,
             });
             setAuditResult(result);
         } catch (err) {
@@ -147,6 +162,27 @@ export function AuditDrawer({ isOpen, onClose, user }) {
                         </div>
                     </div>
 
+                    {/* Privacy Toggle: Opt-in Entry Descriptions */}
+                    <label
+                        htmlFor="audit-include-descriptions"
+                        className="mb-4 flex items-start gap-2.5 p-2.5 rounded border border-line bg-subtle cursor-pointer"
+                    >
+                        <input
+                            id="audit-include-descriptions"
+                            type="checkbox"
+                            checked={includeDescriptions}
+                            onChange={(e) => setIncludeDescriptions(e.target.checked)}
+                            className="mt-0.5 accent-ink cursor-pointer"
+                        />
+                        <span className="text-xs leading-relaxed">
+                            <span className="font-medium text-ink block">
+                                Include entry descriptions
+                            </span>
+                            <span className="text-muted">
+                                Off by default. Turn on to let Gemini spot recurring merchants or one-off outliers inside each #tag.
+                            </span>
+                        </span>
+                    </label>
                     <button
                         type="button"
                         onClick={handleRunAudit}
@@ -190,12 +226,24 @@ export function AuditDrawer({ isOpen, onClose, user }) {
                                     {auditResult.nextAction}
                                 </p>
                             </div>
+
+                            {auditResult.merchantNotes?.trim() && (
+                                <div className="p-3.5 rounded border border-line bg-subtle">
+                                    <div className="text-xs font-semibold uppercase tracking-wider text-muted mb-1">
+                                        4. Merchant &amp; Habit Notes
+                                    </div>
+                                    <p className="text-xs leading-relaxed">
+                                        {auditResult.merchantNotes}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
 
                 <div className="pt-4 border-t border-line text-xs font-mono tabular-nums text-muted">
-                    Model: gemini-3.5-flash-lite · Client-Side BYOK · Zero PII
+                    Model: gemini-3.5-flash-lite · Client-Side BYOK ·{' '}
+                    {includeDescriptions ? 'Includes Descriptions' : 'Totals Only · Zero PII'}
                 </div>
             </aside>
         </div>

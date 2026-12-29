@@ -119,7 +119,7 @@ export function AuthCard({ onEnterDemo }) {
                             minLength={2}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="Ambrish Dubey"
+                            placeholder="Ambrish"
                             className="w-full px-3 py-2 text-xs border border-line rounded bg-canvas outline-none focus:border-ink transition-colors"
                         />
                     </div>
@@ -135,7 +135,7 @@ export function AuthCard({ onEnterDemo }) {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="ambrish@gmail.com"
+                        placeholder="ambrish@example.com"
                         className="w-full px-3 py-2 text-xs font-mono border border-line rounded bg-canvas outline-none focus:border-ink transition-colors"
                     />
                 </div>
