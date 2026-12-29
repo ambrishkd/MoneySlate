@@ -3,9 +3,8 @@ import { formatMinorUnits } from "./currency.js";
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
-const AUDIT_RESPONSE_SCHEMA = {
-    type: "OBJECT",
-    properties: {
+function buildAuditSchema(includeDescriptions) {
+    const properties = {
         headline: {
             type: "STRING",
             description:
@@ -13,17 +12,30 @@ const AUDIT_RESPONSE_SCHEMA = {
         },
         topLeak: {
             type: "STRING",
-            description:
-                "Specific analysis of the highest outflow #tag category with exact numbers.",
+            description: includeDescriptions
+                ? "Specific analysis of the highest outflow #tag category citing exact entry titles and amounts from recentEntries."
+                : "Specific analysis of the highest outflow #tag category with exact numbers.",
         },
         nextAction: {
             type: "STRING",
             description:
                 "One concrete, numbers-first adjustment for the upcoming period.",
         },
-    },
-    required: ["headline", "topLeak", "nextAction"],
-};
+    };
+
+    const required = ["headline", "topLeak", "nextAction"];
+
+    if (includeDescriptions) {
+        properties.merchantNotes = {
+            type: "STRING",
+            description:
+                "Required 1-2 sentence breakdown naming the top 2-3 specific entries by exact title and formatted amount from recentEntries (e.g., 'Weekly Groceries and Fiber Broadband drove most of the period outflow'), noting any repeat merchants or one-off outliers. Never return an empty string.",
+        };
+        required.push("merchantNotes");
+    }
+
+    return { type: "OBJECT", properties, required };
+}
 
 /**
  * Sends ONLY anonymized category totals to Gemini 3.5 Flash-Lite directly from the browser.
@@ -36,6 +48,8 @@ export async function generateSlateAudit({
     summary = { inflowMinor: 0, outflowMinor: 0, netMinor: 0 },
     byCategory = [],
     monthlyTargetMinor = 4500000,
+    includeDescriptions = false,
+    entries = [],
 }) {
     const cleanKey = apiKey?.trim();
     if (!cleanKey) {
@@ -77,9 +91,24 @@ export async function generateSlateAudit({
         }),
     };
 
+    if (includeDescriptions && Array.isArray(entries) && entries.length > 0) {
+        sanitizedPayload.recentEntries = entries.slice(0, 40).map((tx) => ({
+            type: tx.type,
+            title: tx.title,
+            tag: `#${tx.category || "untagged"}`,
+            formatted: formatMinorUnits(tx.amountMinor || 0, currencyCode),
+            date: tx.occuredAt ? String(tx.occuredAt).slice(0, 10) : "",
+        }));
+    }
+
+    const hasEntries = includeDescriptions && Boolean(sanitizedPayload.recentEntries?.length);
+
     const systemPrompt = [
         "You are MoneySlate Audit, a minimalist, numbers-first personal finance analyst.",
-        `Analyze the user's ${periodLabel} anonymized cashflow summary and #tag breakdown against their monthlyTargetFormatted.`,
+        `Analyze the user's ${periodLabel} cashflow summary and #tag breakdown against their monthlyTargetFormatted.`,
+        hasEntries
+            ? "The user opted in to share recentEntries with descriptions. You MUST populate merchantNotes with 1-2 concrete sentences naming the top 2-3 specific entries by exact title and formatted amount from recentEntries."
+            : "Only anonymized category totals are provided; focus strictly on #tag-level patterns.",
         "Return strictly factual, non-judgmental insights referencing exact formatted currency amounts and #tags.",
         "Do not use emojis or generic motivational fluff.",
     ].join(" ");
@@ -97,13 +126,19 @@ export async function generateSlateAudit({
                 contents: [
                     {
                         role: "user",
-                        parts: [{ text: JSON.stringify(sanitizedPayload) }],
+                        parts: [
+                            { 
+                                text: hasEntries
+                                    ? `Audit this ledger data. Fill headline, topLeak, nextAction, and merchantNotes (citing exact titles from recentEntries):\n${JSON.stringify(sanitizedPayload)}`
+                                    : JSON.stringify(sanitizedPayload) 
+                            }
+                        ],
                     },
                 ],
                 generationConfig: {
                     temperature: 0.2,
                     responseMimeType: "application/json",
-                    responseSchema: AUDIT_RESPONSE_SCHEMA,
+                    responseSchema: buildAuditSchema(hasEntries),
                 },
             }),
         },
