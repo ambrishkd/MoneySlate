@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-30
+## [1.1.0] - 2026-01-01
 
 *Core Ergonomics & Global Precision — zero-decimal currencies, full transaction CRUD, keyboard-first autocomplete & shortcuts, privacy-first Slate Audit controls, and client unit tests in CI.*
 
@@ -27,6 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
     - Added zero-dependency `node:test` suites (`client/tests/currency.test.js` and `client/tests/parseQuickEntry.test.js`, 12/12 passing) wired into `client-ci`.
     - Upgraded `actions/checkout` and `actions/setup-node` to `@v7` for native Node.js 24 support.
 - **README Polish:** Added clickable silent looping MoneySlate hero animation banner.
+
+### Changed
+- **License:**: Relicensed MoneySlate from MIT to **GNU AGPLv3 (`AGPL-3.0-only`)** starting with `v1.1.0` to protect open-source reciprocity for hosted derivatives (`v1.0.0` remains under MIT).
 
 ### Fixed
 - Defaulted `QuickEntryBar` `fallbackTime` to live local system time instead of a hardcoded `'14:30'`.
