@@ -1,6 +1,6 @@
 {
     "name": "moneyslate-server",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Minimalist cashflow ledger backend built with Express 5 and Mongoose 9",
     "type": "module",
     "main": "src/server.js",
