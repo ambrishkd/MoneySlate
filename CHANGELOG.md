@@ -6,6 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-01-01
+
+*Core Ergonomics & Global Precision — zero-decimal currencies, full transaction CRUD, keyboard-first autocomplete & shortcuts, privacy-first Slate Audit controls, and client unit tests in CI.*
+
+### Added
+- **Zero-Decimal & Multi-Currency Support (`#7`):**
+    - Centralized currency metadata (`SUPPORTED_CURRENCIES`, `getCurrencyMeta`, `fromMinorUnits`) in `client/src/utils/currency.js` supporting `INR (₹)`, `USD ($)`, `EUR (€)`, `GBP (£)`, `JPY (¥, 0 decimals)`, and `KRW (₩, 0 decimals)`.
+    - Made `toMinorUnits`, `formatMinorUnits`, `parseQuickEntry`, and `SetupModal` exponent-aware (`0` vs `2` decimals), and expanded `setupPreferencesSchema` on the server.
+- **Edit / Update Transactions (Full CRUD):**
+    - Added owner-scoped, Zod-validated `PATCH /api/v1/transactions/:id` (`updateTxSchema` + `updateTransaction` using Mongoose 9 `returnDocument: 'after'`), Guest Demo `PATCH` parity, and calm inline row editing (`✎`, `Enter` to save, `Esc` to cancel) for desktop and mobile.
+- **Keyboard-First Tag Autocomplete & `?` Shortcut Overlay:**
+    - Added `↑` / `↓` wrap-around navigation, `Tab` / `Enter` selection, and `Esc` dismissal to `#tag` autocomplete in `QuickEntryBar.jsx` with ARIA `listbox`/`option` semantics.
+    - Added dismissible `ShortcutOverlay.jsx` modal toggled via global `?` shortcut and subtle footer trigger.
+- **Rotating Calm Cold-Start Wake-Up Messages:**
+    - Added `useWakeMessage` hook cycling reassuring micro-copy every `5s` (clamped at *"Almost there…"*) on the initial boot screen and auth submit button.
+- **Slate Audit Privacy Toggle:**
+    - Added unchecked-by-default **"Include entry descriptions"** checkbox in `AuditDrawer.jsx` (`Totals Only · Zero PII` by default; opting in unlocks Card #4 **Merchant & Habit Notes** with exact entry titles).
+- **Client Unit Tests & Modernized CI:**
+    - Added zero-dependency `node:test` suites (`client/tests/currency.test.js` and `client/tests/parseQuickEntry.test.js`, 12/12 passing) wired into `client-ci`.
+    - Upgraded `actions/checkout` and `actions/setup-node` to `@v7` for native Node.js 24 support.
+- **README Polish:** Added clickable silent looping MoneySlate hero animation banner.
+
+### Changed
+- **License:**: Relicensed MoneySlate from MIT to **GNU AGPLv3 (`AGPL-3.0-only`)** starting with `v1.1.0` to protect open-source reciprocity for hosted derivatives (`v1.0.0` remains under MIT).
+
+### Fixed
+- Defaulted `QuickEntryBar` `fallbackTime` to live local system time instead of a hardcoded `'14:30'`.
+- Added global `window` `Escape` listener and `autoFocus` on inline transaction edit forms so keyboard `Esc` cancels reliably.
+- Refined `AuthCard` registration placeholders (`Ambrish` / `ambrish@example.com`).
+
 ## [1.0.0] - 2026-12-20
 
 *First public open-source release of MoneySlate, promoted from the beta prototype into the permanent `MoneySlate` repository with a clean Conventional Commits history.*

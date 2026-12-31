@@ -10,7 +10,7 @@
 **Human-crafted finance. Built for calm, not clicks.**
 
 [![CI](https://github.com/ambrishkd/MoneySlate/actions/workflows/ci.yml/badge.svg)](https://github.com/ambrishkd/MoneySlate/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Express 5](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -156,4 +156,4 @@ Want to contribute? Read [CONTRIBUTING.md](CONTRIBUTING.md) for commit conventio
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE). Copyright © 2026 Ambrish Dubey.
+Released under the [GNU AGPLv3](LICENSE). Copyright © 2026-2027 Ambrish Dubey.
